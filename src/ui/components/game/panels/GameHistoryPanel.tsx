@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import { useGameSettings } from "../../../context/GameSettingsContext";
 import styles from "./GameHistoryPanel.module.css";
@@ -34,39 +34,49 @@ const buttonStyle = {
 
 const GameHistoryPanel: React.FC = () => {
   const { gameHistory, currentGameState } = useGameSettings();
+  const [copied, setCopied] = useState(false);
+  const copyTimeoutRef = useRef<number | null>(null);
+  const historyRef = useRef<HTMLDivElement | null>(null);
 
-  let indexedHistory = [];
-  let index = 1;
+  useEffect(() => {
+    if (historyRef.current) {
+      historyRef.current.scrollTop = historyRef.current.scrollHeight;
+    }
+  }, [gameHistory.length]);
 
-  if (gameHistory.length % 2 === 0) {
-    for (let i = 0; i < gameHistory.length; i += 2) {
-      indexedHistory.push(index.toString() + ":");
-      indexedHistory.push(gameHistory[i]);
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const indexedHistory: string[] = [];
+  for (let i = 0; i < gameHistory.length; i += 2) {
+    indexedHistory.push(`${i / 2 + 1}:`);
+    indexedHistory.push(gameHistory[i]);
+    if (i + 1 < gameHistory.length) {
       indexedHistory.push(gameHistory[i + 1]);
-      index += 1;
     }
-  } else {
-    for (let i = 0; i < gameHistory.length - 2; i += 2) {
-      indexedHistory.push(index.toString() + ":");
-      indexedHistory.push(gameHistory[i]);
-      indexedHistory.push(gameHistory[i + 1]);
-      index += 1;
-    }
-    indexedHistory.push(index.toString() + ":");
-    indexedHistory.push(gameHistory[gameHistory.length - 1]);
   }
 
   const handleClick = async () => {
     try {
       await navigator.clipboard.writeText(currentGameState.fen);
-    } catch (_) {
+      setCopied(true);
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => setCopied(false), 1500);
+    } catch {
       return;
     }
   };
 
   const copyFEN = (
     <Button variant="contained" sx={buttonStyle} onClick={handleClick}>
-      Copy Current GameState
+      {copied ? "Copied!" : "Copy Current FEN"}
     </Button>
   );
 
@@ -77,13 +87,17 @@ const GameHistoryPanel: React.FC = () => {
           Moves Made
         </Typography>
       </Box>
-      <div className={styles.historyPanel}>
+      <div className={styles.historyPanel} ref={historyRef}>
         {indexedHistory.map((indexOrMove, i) => {
           const indexCell = i % 3 === 0;
           return indexCell ? (
-            <div className={styles.indexCell} key={`IndexOrMove-${i}`}>{indexOrMove}</div>
+            <div className={styles.indexCell} key={`IndexOrMove-${i}`}>
+              {indexOrMove}
+            </div>
           ) : (
-            <div className={styles.historyCell} key={`IndexOrMove-${i}`}>{indexOrMove}</div>
+            <div className={styles.historyCell} key={`IndexOrMove-${i}`}>
+              {indexOrMove}
+            </div>
           );
         })}
       </div>

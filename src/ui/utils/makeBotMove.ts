@@ -1,12 +1,38 @@
 import { bestMoveResponseToUICurrentGameState } from "../../api/converters";
-import { fetchBestMove } from "../../api/posts";
+import { ApiError, fetchBestMove } from "../../api/client";
+import type { BotModel } from "../../api/types";
 import type { UICurrentGameState } from "../types/types";
+
+export function formatApiError(err: unknown): string {
+  if (err instanceof ApiError) {
+    return err.message;
+  }
+  if (err instanceof Error && err.message) {
+    return `Could not reach the chess backend (${err.message}).`;
+  }
+  return "Could not reach the chess backend.";
+}
 
 export async function makeBotMove(
   fen: string,
+  model: BotModel,
   setCurrentGameState: (gamestate: UICurrentGameState) => void,
-) {
-  const apiBestMove = await fetchBestMove(fen);
-  const uiCurrentGameState = bestMoveResponseToUICurrentGameState(apiBestMove);
-  setCurrentGameState(uiCurrentGameState);
+  setApiError: (error: string | null) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    const apiBestMove = await fetchBestMove(fen, model, signal);
+    if (signal?.aborted) {
+      return;
+    }
+    const uiCurrentGameState =
+      bestMoveResponseToUICurrentGameState(apiBestMove);
+    setCurrentGameState(uiCurrentGameState);
+    setApiError(null);
+  } catch (err) {
+    if (signal?.aborted) {
+      return;
+    }
+    setApiError(formatApiError(err));
+  }
 }

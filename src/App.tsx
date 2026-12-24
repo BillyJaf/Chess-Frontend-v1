@@ -1,7 +1,7 @@
 import Game from "./ui/components/game/Game";
-import { GameVisualsProvider } from "./ui/context/GameVisualsContext";
+import { GameVisualsProvider } from "./ui/context/GameVisualsProvider";
 import styles from "./App.module.css";
-import { GameSettingsProvider } from "./ui/context/GameSettingsContext";
+import { GameSettingsProvider } from "./ui/context/GameSettingsProvider";
 import { ThemeProvider } from "@mui/material";
 import theme from "./ui/themes/Theme";
 import GeneralUI from "./ui/components/general/GeneralUI";

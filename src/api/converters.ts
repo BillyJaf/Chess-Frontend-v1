@@ -6,14 +6,14 @@ import type {
   LegalMoves,
 } from "../ui/types/types";
 import type {
-  best_move_response,
-  legal_moves_response,
+  BestMoveResponse,
+  LegalMovesResponse,
   ResultingGameState,
-  validate_fen_response,
+  ValidateFenResponse,
 } from "./types";
 
 export function legalMovesResponseToUILegalMoves(
-  legalMovesResponse: legal_moves_response,
+  legalMovesResponse: LegalMovesResponse,
 ) {
   const uiGameStates = resultingGameStatesToUIGameStates(
     legalMovesResponse.legal_moves,
@@ -28,7 +28,7 @@ export function legalMovesResponseToUILegalMoves(
 }
 
 export function bestMoveResponseToUICurrentGameState(
-  bestMoveResponse: best_move_response,
+  bestMoveResponse: BestMoveResponse,
 ) {
   const uiGameStates = resultingGameStatesToUIGameStates(
     bestMoveResponse.resulting_legal_moves,
@@ -77,11 +77,11 @@ export function resultingGameStatesToUIGameStates(
 }
 
 export function validateFenResponseToUIValidFen(
-  validate_fen_response: validate_fen_response,
+  validateFenResponse: ValidateFenResponse,
 ) {
   const uiValidFen: UIValidFen = {
-    valid: validate_fen_response.valid,
-    error: validate_fen_response.error,
+    valid: validateFenResponse.valid,
+    error: validateFenResponse.error,
   };
   return uiValidFen;
 }

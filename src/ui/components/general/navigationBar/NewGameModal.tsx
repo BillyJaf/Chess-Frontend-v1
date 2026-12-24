@@ -5,22 +5,51 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { BotModel } from "../../../../api/types";
 import { useGameSettings } from "../../../context/GameSettingsContext";
+import type { PlayerColour } from "../../../types/types";
 import { parseCustomFen } from "../../../utils/helpers";
 import { startingGameState } from "../../../utils/constants";
-import { validateFEN } from "../../../../api/posts";
+import { validateFEN } from "../../../../api/client";
 import { validateFenResponseToUIValidFen } from "../../../../api/converters";
+import { formatApiError } from "../../../utils/makeBotMove";
+
+const BOT_MODEL_OPTIONS: {
+  value: BotModel;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "beginner",
+    label: "Beginner",
+    description:
+      "Best for fast, casual play.\nUnderstands piece positioning, can't see tactics.",
+  },
+  {
+    value: "intermediate",
+    label: "Intermediate",
+    description:
+      "Balanced, tactical play.\nMild tactical foresight, spots your mistakes quickly.",
+  },
+  {
+    value: "advanced",
+    label: "Advanced",
+    description:
+      "Advanced play, takes longer to think.\nSpots obscure tactics, thrives in complex positions.",
+  },
+];
 
 const mainBoxStyle = {
   position: "absolute",
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
-  width: 240,
-  height: 320,
+  width: 320,
+  minHeight: 360,
   bgcolor: "white",
   border: "2px solid black",
   boxShadow: 24,
@@ -29,6 +58,7 @@ const mainBoxStyle = {
   flexDirection: "column",
   justifyContent: "space-between",
   alignItems: "center",
+  gap: 2,
   borderRadius: 5,
   outline: "none",
 };
@@ -50,25 +80,53 @@ const NewGameModal: React.FC<ModalOpen> = ({
   modalOpen,
   setModalOpen,
 }: ModalOpen) => {
-  const { setPlayerColour, setCurrentGameState, setFirstMove } =
+  const { setPlayerColour, setBotModel, setCurrentGameState, setFirstMove } =
     useGameSettings();
 
-  const [selectedWhite, setSelectedWhite] = useState<boolean>(true);
+  const [selectedColour, setSelectedColour] = useState<PlayerColour>("White");
+  const [selectedModel, setSelectedModel] = useState<BotModel>("intermediate");
   const [customFEN, setCustomFEN] = useState<string>("");
   const [validatingFEN, setValidatingFEN] = useState<boolean>(false);
-  const [fenError, setFenError] = useState<boolean>(false);
+  const [fenError, setFenError] = useState<string | null>(null);
+  const validateAbortRef = useRef<AbortController | null>(null);
 
-  const selectedPlayerColour = selectedWhite ? "White" : "Black";
+  useEffect(() => {
+    return () => {
+      validateAbortRef.current?.abort();
+    };
+  }, []);
 
-  const handleStartGame = () => {
+  const handleClose = () => {
+    validateAbortRef.current?.abort();
+    validateAbortRef.current = null;
+    setValidatingFEN(false);
+    setFenError(null);
+    setModalOpen(false);
+  };
+
+  const handleStartGame = async () => {
+    validateAbortRef.current?.abort();
+    const controller = new AbortController();
+    validateAbortRef.current = controller;
+
     setValidatingFEN(true);
+    setFenError(null);
     const validFEN = parseCustomFen(customFEN);
-    validateFEN(validFEN).then((validate_fen_response) => {
-      setValidatingFEN(false);
-      const uiValidFen = validateFenResponseToUIValidFen(validate_fen_response);
+
+    try {
+      const validateFenResponse = await validateFEN(
+        validFEN,
+        controller.signal,
+      );
+      if (controller.signal.aborted) {
+        return;
+      }
+      const uiValidFen = validateFenResponseToUIValidFen(validateFenResponse);
       if (uiValidFen.valid) {
         setCustomFEN("");
-        setPlayerColour(selectedPlayerColour);
+        setFenError(null);
+        setPlayerColour(selectedColour);
+        setBotModel(selectedModel);
         setCurrentGameState({
           ...startingGameState,
           fen: validFEN,
@@ -76,21 +134,31 @@ const NewGameModal: React.FC<ModalOpen> = ({
         setFirstMove(true);
         setModalOpen(false);
       } else {
-        setFenError(true);
-        setTimeout(() => {
-          setFenError(false);
-        }, 3000);
+        setFenError(uiValidFen.error ?? "Invalid FEN string");
       }
-    });
+    } catch (err) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      setFenError(formatApiError(err));
+    } finally {
+      if (!controller.signal.aborted) {
+        setValidatingFEN(false);
+      }
+    }
   };
 
   const playerColourSelector = (
     <ToggleButtonGroup
       color="primary"
-      value={selectedPlayerColour}
+      value={selectedColour}
       exclusive
-      onChange={() => setSelectedWhite(!selectedWhite)}
-      aria-label="Platform"
+      onChange={(_, value: PlayerColour | null) => {
+        if (value !== null) {
+          setSelectedColour(value);
+        }
+      }}
+      aria-label="Player colour"
       disabled={validatingFEN}
     >
       <ToggleButton value="White">White</ToggleButton>
@@ -98,16 +166,51 @@ const NewGameModal: React.FC<ModalOpen> = ({
     </ToggleButtonGroup>
   );
 
+  const botModelSelector = (
+    <ToggleButtonGroup
+      color="primary"
+      size="small"
+      value={selectedModel}
+      exclusive
+      onChange={(_, value: BotModel | null) => {
+        if (value !== null) {
+          setSelectedModel(value);
+        }
+      }}
+      aria-label="Bot difficulty"
+      disabled={validatingFEN}
+    >
+      {BOT_MODEL_OPTIONS.map(({ value, label, description }) => (
+        <Tooltip
+          key={value}
+          title={description}
+          arrow
+          placement="top"
+          slotProps={{
+            tooltip: {
+              sx: { whiteSpace: "pre-line", textAlign: "center" },
+            },
+          }}
+        >
+          <ToggleButton value={value}>{label}</ToggleButton>
+        </Tooltip>
+      ))}
+    </ToggleButtonGroup>
+  );
+
   const customFENSelector = (
     <TextField
-      error={fenError}
+      error={fenError !== null}
       id="outlined-FenSelector"
-      label={fenError ? "" : "Starting FEN String"}
-      defaultValue=""
-      helperText={
-        fenError ? "Invalid FEN String" : "Leave empty for default game."
-      }
-      onChange={(event) => setCustomFEN(event.target.value)}
+      label="Starting FEN String"
+      value={customFEN}
+      helperText={fenError ?? "Leave empty for default game."}
+      onChange={(event) => {
+        setCustomFEN(event.target.value);
+        if (fenError !== null) {
+          setFenError(null);
+        }
+      }}
       disabled={validatingFEN}
     />
   );
@@ -123,7 +226,7 @@ const NewGameModal: React.FC<ModalOpen> = ({
   );
 
   return (
-    <Modal open={modalOpen} onClose={() => setModalOpen(!modalOpen)}>
+    <Modal open={modalOpen} onClose={handleClose}>
       <Box sx={mainBoxStyle}>
         <Box sx={headerBoxStyle}>
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
@@ -131,6 +234,7 @@ const NewGameModal: React.FC<ModalOpen> = ({
           </Typography>
         </Box>
         {playerColourSelector}
+        {botModelSelector}
         {customFENSelector}
         {startGame}
       </Box>

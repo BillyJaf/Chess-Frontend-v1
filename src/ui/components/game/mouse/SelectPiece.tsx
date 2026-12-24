@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useGameVisuals } from "../../../context/GameVisualsContext";
+import { pieceLabel } from "../../../utils/helpers";
 
 const SelectPiece: React.FC = () => {
   const { visualPieceInHand } = useGameVisuals();
@@ -17,9 +18,7 @@ const SelectPiece: React.FC = () => {
       setPos({ x: e.clientX, y: e.clientY });
     };
 
-    if (visualPieceInHand) {
-      window.addEventListener("mousemove", handleMouseMove);
-    }
+    window.addEventListener("mousemove", handleMouseMove);
 
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
@@ -31,7 +30,8 @@ const SelectPiece: React.FC = () => {
   return (
     <img
       src={visualPieceInHand.piecePath}
-      alt="../assets/white-pieces/X.png"
+      alt={pieceLabel(visualPieceInHand.piece)}
+      draggable={false}
       style={{
         position: "fixed",
         left: pos.x - 30,

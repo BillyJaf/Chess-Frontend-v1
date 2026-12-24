@@ -1,9 +1,12 @@
 import { Box, IconButton, Modal, Typography } from "@mui/material";
 import { useGameSettings } from "../../../context/GameSettingsContext";
-import { fenStringToVisualFen } from "../../../utils/helpers";
+import {
+  fenStringToVisualFen,
+  pieceImagePath,
+  pieceLabel,
+} from "../../../utils/helpers";
 import { useGameVisuals } from "../../../context/GameVisualsContext";
 import styles from "./PromoteModal.module.css";
-import { makeBotMove } from "../../../utils/makeBotMove";
 
 const mainBoxStyle = {
   position: "absolute",
@@ -40,58 +43,49 @@ const buttonStyle = {
 };
 
 const PromoteModal: React.FC = () => {
-  const {
-    playerColour,
-    currentGameState,
-    setCurrentGameState,
-    gameHistory,
-    setGameHistory,
-  } = useGameSettings();
+  const { playerColour, currentGameState, setCurrentGameState } =
+    useGameSettings();
   const {
     visualPromotionMove,
     visualLegalMoves,
-    setVisualLegalMoves,
-    setVisualGameOver,
     setVisualPromotionMove,
     setVisualFEN,
+    requestBotMove,
   } = useGameVisuals();
   const pieces =
     playerColour === "White"
       ? { knight: "N", bishop: "B", rook: "R", queen: "Q" }
       : { knight: "n", bishop: "b", rook: "r", queen: "q" };
-  const imagePathColour = playerColour.toLowerCase();
 
   const handlePromote = (piece: string) => {
-    const startSquareClicked = visualPromotionMove!.slice(0, 2);
-    const endSquareClicked = visualPromotionMove!.slice(2, 4);
-    setVisualPromotionMove(null);
-    let updatedFEN = "";
-    let gameWinner = null;
-    let moveMade = null;
-    for (const {
-      endSquare,
-      resultingFEN,
-      gameOver,
-      sanMove,
-    } of visualLegalMoves[startSquareClicked]) {
-      if (
-        endSquare[2] == piece.toLowerCase() &&
-        endSquare.slice(0, 2) == endSquareClicked
-      ) {
-        updatedFEN = resultingFEN;
-        gameWinner = gameOver;
-        moveMade = sanMove;
-        break;
-      }
+    if (!visualPromotionMove) {
+      return;
     }
-    setVisualFEN(fenStringToVisualFen(updatedFEN, playerColour));
-    setGameHistory([...gameHistory, moveMade!]);
 
-    if (gameWinner) {
-      setVisualLegalMoves({});
-      setVisualGameOver(gameWinner);
-    } else {
-      makeBotMove(updatedFEN, setCurrentGameState);
+    const startSquareClicked = visualPromotionMove.slice(0, 2);
+    const endSquareClicked = visualPromotionMove.slice(2, 4);
+    setVisualPromotionMove(null);
+
+    const chosenMove = (visualLegalMoves[startSquareClicked] ?? []).find(
+      ({ endSquare }) =>
+        endSquare[2] === piece.toLowerCase() &&
+        endSquare.slice(0, 2) === endSquareClicked,
+    );
+
+    if (!chosenMove) {
+      return;
+    }
+
+    setCurrentGameState({
+      gameOver: chosenMove.gameOver,
+      uciMove: startSquareClicked + chosenMove.endSquare,
+      sanMove: chosenMove.sanMove,
+      fen: chosenMove.resultingFEN,
+      legalMoves: {},
+    });
+
+    if (!chosenMove.gameOver) {
+      requestBotMove(chosenMove.resultingFEN);
     }
   };
 
@@ -104,8 +98,9 @@ const PromoteModal: React.FC = () => {
     <IconButton sx={buttonStyle} onClick={() => handlePromote(pieces.knight)}>
       <img
         className={styles.piece}
-        src={`../assets/${imagePathColour}-pieces/${pieces.knight}.png`}
-        alt={"../assets/white-pieces/X.png"}
+        src={pieceImagePath(pieces.knight)}
+        alt={pieceLabel(pieces.knight)}
+        draggable={false}
       />
     </IconButton>
   );
@@ -114,8 +109,9 @@ const PromoteModal: React.FC = () => {
     <IconButton sx={buttonStyle} onClick={() => handlePromote(pieces.bishop)}>
       <img
         className={styles.piece}
-        src={`../assets/${imagePathColour}-pieces/${pieces.bishop}.png`}
-        alt={"../assets/white-pieces/X.png"}
+        src={pieceImagePath(pieces.bishop)}
+        alt={pieceLabel(pieces.bishop)}
+        draggable={false}
       />
     </IconButton>
   );
@@ -124,8 +120,9 @@ const PromoteModal: React.FC = () => {
     <IconButton sx={buttonStyle} onClick={() => handlePromote(pieces.rook)}>
       <img
         className={styles.piece}
-        src={`../assets/${imagePathColour}-pieces/${pieces.rook}.png`}
-        alt={"../assets/white-pieces/X.png"}
+        src={pieceImagePath(pieces.rook)}
+        alt={pieceLabel(pieces.rook)}
+        draggable={false}
       />
     </IconButton>
   );
@@ -134,8 +131,9 @@ const PromoteModal: React.FC = () => {
     <IconButton sx={buttonStyle} onClick={() => handlePromote(pieces.queen)}>
       <img
         className={styles.piece}
-        src={`../assets/${imagePathColour}-pieces/${pieces.queen}.png`}
-        alt={"../assets/white-pieces/X.png"}
+        src={pieceImagePath(pieces.queen)}
+        alt={pieceLabel(pieces.queen)}
+        draggable={false}
       />
     </IconButton>
   );

@@ -23,8 +23,8 @@ const TileBoard: React.FC = () => {
 
       let tileColour = (row + column) % 2 === 0 ? styles.light : styles.dark;
       if (
-        !!visualPieceInHand &&
-        legalMovesWithoutFen[visualPieceInHand.pieceOrigin].includes(rankFile)
+        visualPieceInHand &&
+        legalMovesWithoutFen[visualPieceInHand.pieceOrigin]?.includes(rankFile)
       ) {
         tileColour =
           (row + column) % 2 === 0

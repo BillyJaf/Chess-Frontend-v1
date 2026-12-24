@@ -1,7 +1,11 @@
+import type { GameOver } from "../../api/types";
+
+export type PlayerColour = "White" | "Black";
+
 export type LegalMoves = { [startSquare: string]: UIPossibleGameState[] };
 
 export interface UICurrentGameState {
-  gameOver: string | null;
+  gameOver: GameOver | null;
   uciMove: string | null;
   sanMove: string | null;
   fen: string;
@@ -9,15 +13,15 @@ export interface UICurrentGameState {
 }
 
 export interface UILegalMoves {
-  gameOver: string | null;
+  gameOver: GameOver | null;
   legalMoves: LegalMoves;
 }
 
 export interface UIPossibleGameState {
   endSquare: string;
   resultingFEN: string;
-  sanMove: string | null;
-  gameOver: string | null;
+  sanMove: string;
+  gameOver: GameOver | null;
 }
 
 export interface UIValidFen {

@@ -1,7 +1,16 @@
 import React from "react";
-import { Box, Typography } from "@mui/material";
+import { Box, CircularProgress, Typography } from "@mui/material";
+import type { BotModel } from "../../../../api/types";
 import { useGameSettings } from "../../../context/GameSettingsContext";
+import { useGameVisuals } from "../../../context/GameVisualsContext";
+import { pieceImagePath, pieceLabel } from "../../../utils/helpers";
 import styles from "./CapturedPiecePanel.module.css";
+
+const BOT_MODEL_LABELS: Record<BotModel, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+};
 
 interface Header {
   header: string;
@@ -23,72 +32,67 @@ const mainBoxStyle = {
 };
 
 const headerBoxStyle = {
+  position: "relative",
   fontSize: 20,
   fontWeight: 600,
   pb: 1,
-  px: 8,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  whiteSpace: "nowrap",
+};
+
+const WHITE_DEFAULT_PIECES: Record<string, number> = {
+  P: 8,
+  N: 2,
+  B: 2,
+  R: 2,
+  Q: 1,
+  K: 1,
+};
+
+const BLACK_DEFAULT_PIECES: Record<string, number> = {
+  p: 8,
+  n: 2,
+  b: 2,
+  r: 2,
+  q: 1,
+  k: 1,
 };
 
 const CapturedPiecePanel: React.FC<Header> = ({ header }: Header) => {
-  const { playerColour, currentGameState } = useGameSettings();
+  const { playerColour, botModel, currentGameState } = useGameSettings();
+  const { botThinking } = useGameVisuals();
+  const isBotPanel = header === "Bot";
+  const displayHeader = isBotPanel
+    ? `Bot (${BOT_MODEL_LABELS[botModel]})`
+    : header;
 
   const currentFenBoard = currentGameState.fen.split(" ")[0];
-
-  const whitePiecesDefault: { [piece: string]: number } = {
-    P: 8,
-    N: 2,
-    B: 2,
-    R: 2,
-    Q: 1,
-    K: 1,
-  };
-  const whitePieces: { [piece: string]: number } = {
-    P: 8,
-    N: 2,
-    B: 2,
-    R: 2,
-    Q: 1,
-    K: 1,
-  };
-  const blackPiecesDefault: { [piece: string]: number } = {
-    p: 8,
-    n: 2,
-    b: 2,
-    r: 2,
-    q: 1,
-    k: 1,
-  };
-  const blackPieces: { [piece: string]: number } = {
-    p: 8,
-    n: 2,
-    b: 2,
-    r: 2,
-    q: 1,
-    k: 1,
-  };
 
   const displayWhitePieces =
     (playerColour === "White" && header === "Player") ||
     (playerColour === "Black" && header === "Bot");
 
-  let defaultPieces = displayWhitePieces
-    ? whitePiecesDefault
-    : blackPiecesDefault;
-  let pieces = displayWhitePieces ? whitePieces : blackPieces;
+  const defaultPieces = displayWhitePieces
+    ? WHITE_DEFAULT_PIECES
+    : BLACK_DEFAULT_PIECES;
+  const pieces: Record<string, number> = { ...defaultPieces };
 
-  currentFenBoard.split("").map((piece) => {
+  for (const piece of currentFenBoard) {
     if (piece in pieces && pieces[piece] > 0) {
       pieces[piece] -= 1;
     }
-  });
+  }
 
-  let squares = [];
+  const squares = [];
   let keyIndex = 0;
 
   for (const [piece, count] of Object.entries(pieces)) {
     const remainder = defaultPieces[piece] - count;
     const colour = piece === piece.toUpperCase() ? "white" : "black";
-    const imagePath = `../assets/${colour}-pieces/${piece}.png`;
+    const imagePath = pieceImagePath(piece);
+    const label = pieceLabel(piece);
 
     for (let i = 0; i < count; i++) {
       squares.push(
@@ -96,7 +100,8 @@ const CapturedPiecePanel: React.FC<Header> = ({ header }: Header) => {
           key={`${colour}-captured-piece-${keyIndex}`}
           className={styles.piece}
           src={imagePath}
-          alt="../assets/white-pieces/X.png"
+          alt={label}
+          draggable={false}
         />,
       );
       keyIndex++;
@@ -107,7 +112,9 @@ const CapturedPiecePanel: React.FC<Header> = ({ header }: Header) => {
         <img
           key={`${colour}-captured-piece-${keyIndex}`}
           className={styles.piece}
-          src={"../assets/white-pieces/X.png"}
+          src={pieceImagePath("X")}
+          alt=""
+          draggable={false}
         />,
       );
       keyIndex++;
@@ -117,8 +124,15 @@ const CapturedPiecePanel: React.FC<Header> = ({ header }: Header) => {
   return (
     <Box sx={mainBoxStyle}>
       <Box sx={headerBoxStyle}>
-        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-          {header}
+        {isBotPanel && botThinking && (
+          <CircularProgress
+            size={24}
+            aria-label="Bot thinking"
+            sx={{ position: "absolute", right: "100%", mr: 1 }}
+          />
+        )}
+        <Typography variant="h6" component="div">
+          {displayHeader}
         </Typography>
       </Box>
       <div className={styles.capturedPieces}>{squares}</div>

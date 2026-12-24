@@ -13,5 +13,5 @@
 }
 
 .piece:hover {
-  background-color: #ff2c2c;
+  background-color: rgba(0, 0, 0, 0.12);
 }

@@ -1,9 +1,3 @@
-.game {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-}
-
 .boardHolder {
   display: flex;
   flex-direction: row;

@@ -1,4 +1,5 @@
 import { Box, Button, Modal, Typography } from "@mui/material";
+import type { GameOver } from "../../../../api/types";
 import { useGameSettings } from "../../../context/GameSettingsContext";
 import { useGameVisuals } from "../../../context/GameVisualsContext";
 import { startingGameState } from "../../../utils/constants";
@@ -38,21 +39,25 @@ const buttonsBoxStyle = {
   width: 280,
 };
 
+function getGameOverMessage(result: GameOver): string {
+  switch (result) {
+    case "White":
+      return "White Wins!";
+    case "Black":
+      return "Black Wins!";
+    case "Stalemate":
+      return "Stalemate!";
+  }
+}
+
 const GameOverModal: React.FC = () => {
   const { visualGameOver, setVisualGameOver } = useGameVisuals();
-  const { setPlayerColour, setCurrentGameState, setFirstMove } =
-    useGameSettings();
+  const { setCurrentGameState, setFirstMove } = useGameSettings();
 
-  let message = "Stalemate!";
-  if (visualGameOver === "Black") {
-    message = "Black Wins!";
-  } else if (visualGameOver === "White") {
-    message = "White Wins!";
-  }
+  const message = visualGameOver ? getGameOverMessage(visualGameOver) : "";
 
   const handlePlayAgain = () => {
-    setPlayerColour("White");
-    setCurrentGameState(startingGameState);
+    setCurrentGameState({ ...startingGameState });
     setFirstMove(true);
   };
 

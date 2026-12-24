@@ -1,11 +1,45 @@
+import type { PlayerColour } from "../types/types";
+import { startingPosition } from "./constants";
+
+const PIECE_NAMES: Record<string, string> = {
+  P: "White Pawn",
+  N: "White Knight",
+  B: "White Bishop",
+  R: "White Rook",
+  Q: "White Queen",
+  K: "White King",
+  p: "Black Pawn",
+  n: "Black Knight",
+  b: "Black Bishop",
+  r: "Black Rook",
+  q: "Black Queen",
+  k: "Black King",
+};
+
+export const assetUrl = (relativePath: string): string => {
+  return `${import.meta.env.BASE_URL}${relativePath.replace(/^\/+/, "")}`;
+};
+
+export const pieceImagePath = (piece: string): string => {
+  const colour = piece === piece.toUpperCase() ? "white" : "black";
+  return assetUrl(`assets/${colour}-pieces/${piece}.png`);
+};
+
+export const pieceLabel = (piece: string): string => {
+  return PIECE_NAMES[piece] ?? "";
+};
+
 export const fenStringToVisualFen = (
   fen: string,
-  playerColour: string,
+  playerColour: PlayerColour,
 ): string => {
   return fenGameToVisualFen(fen.split(" ")[0], playerColour);
 };
 
-const fenGameToVisualFen = (fenGame: string, playerColour: string): string => {
+const fenGameToVisualFen = (
+  fenGame: string,
+  playerColour: PlayerColour,
+): string => {
   let visualGame = fenGame
     .replace(/\//g, "")
     .replace(/\d/g, (digit) => "X".repeat(Number(digit)));
@@ -15,14 +49,15 @@ const fenGameToVisualFen = (fenGame: string, playerColour: string): string => {
   return visualGame;
 };
 
-export const parseCustomFen = (fen: string) => {
-  if (fen === "") {
-    return "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+export const parseCustomFen = (fen: string): string => {
+  const trimmed = fen.trim();
+  if (trimmed === "") {
+    return startingPosition;
   }
-  return fen;
+  return trimmed;
 };
 
-export const ranksAndFiles = (playerColour: string) => {
+export const ranksAndFiles = (playerColour: PlayerColour): string[] => {
   if (playerColour === "White") {
     return [
       "a8",
