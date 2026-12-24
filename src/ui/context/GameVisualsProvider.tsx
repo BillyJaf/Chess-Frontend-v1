@@ -192,7 +192,7 @@ export const GameVisualsProvider: React.FC<{ children: React.ReactNode }> = ({
   // Update the visual state whenever the real state changes.
   useEffect(() => {
     setVisualFEN(fenStringToVisualFen(fen, playerColour));
-    setVisualLegalMoves(legalMoves);
+    setVisualLegalMoves(gameOver ? {} : legalMoves);
     setVisualPieceInHand(null);
     setVisualPromotionMove(null);
     setVisualGameOver(gameOver);

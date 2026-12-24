@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { startingPosition } from "./constants";
+import {
+  fenStringToVisualFen,
+  parseCustomFen,
+  pieceImagePath,
+  pieceLabel,
+  ranksAndFiles,
+} from "./helpers";
+
+describe("board helpers", () => {
+  it("expands starting FEN to 64 visual squares for White and reverses for Black", () => {
+    const white = fenStringToVisualFen(startingPosition, "White");
+    const black = fenStringToVisualFen(startingPosition, "Black");
+
+    expect(white).toHaveLength(64);
+    expect(black).toHaveLength(64);
+    expect(white.startsWith("rnbqkbnrpppppppp")).toBe(true);
+    expect(white.endsWith("PPPPPPPPRNBQKBNR")).toBe(true);
+    expect(black.startsWith("RNBKQBNRPPPPPPPP")).toBe(true);
+    expect(black.endsWith("pppppppprnbkqbnr")).toBe(true);
+  });
+
+  it("aligns ranksAndFiles indices with fenStringToVisualFen for both perspectives", () => {
+    const whiteSquares = ranksAndFiles("White");
+    const blackSquares = ranksAndFiles("Black");
+    const whiteVisual = fenStringToVisualFen(startingPosition, "White");
+    const blackVisual = fenStringToVisualFen(startingPosition, "Black");
+
+    expect(whiteSquares).toHaveLength(64);
+    expect(blackSquares).toHaveLength(64);
+    expect(whiteSquares[0]).toBe("a8");
+    expect(whiteSquares[63]).toBe("h1");
+    expect(blackSquares[0]).toBe("h1");
+    expect(blackSquares[63]).toBe("a8");
+
+    // White king sits on e1 regardless of board orientation.
+    expect(whiteVisual[whiteSquares.indexOf("e1")]).toBe("K");
+    expect(blackVisual[blackSquares.indexOf("e1")]).toBe("K");
+  });
+
+  it("parses empty or whitespace FEN to starting position and trims valid input", () => {
+    expect(parseCustomFen("")).toBe(startingPosition);
+    expect(parseCustomFen("   \t\n ")).toBe(startingPosition);
+    expect(parseCustomFen(`  ${startingPosition}  `)).toBe(startingPosition);
+  });
+
+  it("resolves host-agnostic piece image paths and accessible labels", () => {
+    expect(pieceImagePath("Q")).toBe("/assets/white-pieces/Q.png");
+    expect(pieceImagePath("n")).toBe("/assets/black-pieces/n.png");
+    expect(pieceImagePath("X")).toBe("/assets/white-pieces/X.png");
+    expect(pieceLabel("K")).toBe("White King");
+    expect(pieceLabel("p")).toBe("Black Pawn");
+    expect(pieceLabel("X")).toBe("");
+  });
+});

@@ -9,8 +9,8 @@ const mainBoxStyle = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
-  width: 280,
-  height: 100,
+  width: 320,
+  minHeight: 100,
   bgcolor: "white",
   border: "2px solid black",
   boxShadow: 24,
@@ -19,6 +19,7 @@ const mainBoxStyle = {
   flexDirection: "column",
   justifyContent: "space-between",
   alignItems: "center",
+  gap: 2,
   borderRadius: 5,
   outline: "none",
 };
@@ -28,7 +29,8 @@ const headerBoxStyle = {
   fontWeight: 600,
   pb: 1,
   borderBottom: "1px solid grey",
-  px: 4,
+  px: 2,
+  textAlign: "center",
 };
 
 const buttonsBoxStyle = {
@@ -47,6 +49,10 @@ function getGameOverMessage(result: GameOver): string {
       return "Black Wins!";
     case "Stalemate":
       return "Stalemate!";
+    case "InsufficientMaterial":
+      return "Draw — Insufficient Material";
+    case "FiftyMoveRule":
+      return "Draw — 50-Move Rule";
   }
 }
 

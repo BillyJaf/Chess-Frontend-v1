@@ -1,4 +1,5 @@
-export type GameOver = "White" | "Black" | "Stalemate";
+export type GameOver =
+  "White" | "Black" | "Stalemate" | "InsufficientMaterial" | "FiftyMoveRule";
 
 export type BotModel = "beginner" | "intermediate" | "advanced";
 
