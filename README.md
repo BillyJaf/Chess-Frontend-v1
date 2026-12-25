@@ -1,6 +1,6 @@
-# Chess Frontend TS
+# Chess Frontend v1
 
-A TypeScript and React frontend client for the Rust chess API at [BillyJaf/Chess-AWS-Lambda](https://github.com/BillyJaf/Chess-AWS-Lambda).
+A TypeScript and React frontend client for the Rust chess API at [BillyJaf/Chess-Backend-Lambda](https://github.com/BillyJaf/Chess-Backend-Lambda).
 
 All chess rules, legal move generation, FEN validation, and engine move computation live in the Rust backend. This repository is strictly a thin UI client over its HTTP JSON API. The app was previously hosted on AWS Amplify (no longer live) and runs locally against the backend via Vite's dev proxy.
 
@@ -32,7 +32,7 @@ All chess rules, legal move generation, FEN validation, and engine move computat
 
 ## Backend API Contract
 
-The client (`src/api/client.ts`) expects a running [BillyJaf/Chess-AWS-Lambda](https://github.com/BillyJaf/Chess-AWS-Lambda) instance exposing:
+The client (`src/api/client.ts`) expects a running [BillyJaf/Chess-Backend-Lambda](https://github.com/BillyJaf/Chess-Backend-Lambda) instance exposing:
 
 | Endpoint             | Request Body                                                              | Purpose                                                      |
 | -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -48,7 +48,7 @@ The client (`src/api/client.ts`) expects a running [BillyJaf/Chess-AWS-Lambda](h
 ### Prerequisites
 
 - Node.js `>= 20` and `npm`
-- [Chess-AWS-Lambda](https://github.com/BillyJaf/Chess-AWS-Lambda) running locally on `http://localhost:9000` (see the backend README for `cargo lambda watch --release` instructions)
+- [Chess-Backend-Lambda](https://github.com/BillyJaf/Chess-Backend-Lambda) running locally on `http://localhost:9000` (see the backend README for `cargo lambda watch --release` instructions)
 
 ### Setup & Run
 
