@@ -2,7 +2,10 @@
 
 A TypeScript and React frontend client for the Rust chess API at [BillyJaf/Chess-Backend-Lambda](https://github.com/BillyJaf/Chess-Backend-Lambda).
 
-All chess rules, legal move generation, FEN validation, and engine move computation live in the Rust backend. This repository is strictly a thin UI client over its HTTP JSON API. The app was previously hosted on AWS Amplify (no longer live) and runs locally against the backend via Vite's dev proxy.
+> [!NOTE]
+> This is the original minimal React client for `Chess-Backend-Lambda`. See [BillyJaf/Chess-Frontend-v2](https://github.com/BillyJaf/Chess-Frontend-v2) for the full-featured, AI-assisted UI/UX redesign built over the exact same `src/api/` client contract and backend endpoints.
+
+All chess rules, legal move generation, FEN validation, and engine move computation live in the Rust backend. This repository is strictly a thin UI client over its HTTP JSON API. The app was previously hosted on AWS Amplify (no longer live) and runs locally against the backend via Vite's dev proxy or against a deployed Lambda URL via `VITE_API_BASE_URL`.
 
 ## Features
 
@@ -34,12 +37,12 @@ All chess rules, legal move generation, FEN validation, and engine move computat
 
 The client (`src/api/client.ts`) expects a running [BillyJaf/Chess-Backend-Lambda](https://github.com/BillyJaf/Chess-Backend-Lambda) instance exposing:
 
-| Endpoint             | Request Body                                                              | Purpose                                                      |
-| -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `GET /health_check`  | —                                                                         | Backend liveness check                                       |
-| `POST /validate_fen` | `{ "fen": "<fen>" }`                                                      | Validates custom starting FEN strings                        |
-| `POST /legal_moves`  | `{ "fen": "<fen>" }`                                                      | Returns `game_over` status and legal moves from the position |
-| `POST /best_move`    | `{ "fen": "<fen>", "model": "beginner" \| "intermediate" \| "advanced" }` | Computes the bot's reply move and resulting legal moves      |
+| Endpoint             | Request Body                                                              | Purpose                                                                       |
+| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /health_check`  | —                                                                         | Backend liveness check (exported in `src/api/client.ts`; unused in the v1 UI) |
+| `POST /validate_fen` | `{ "fen": "<fen>" }`                                                      | Validates custom starting FEN strings                                         |
+| `POST /legal_moves`  | `{ "fen": "<fen>" }`                                                      | Returns `game_over` status and legal moves from the position                  |
+| `POST /best_move`    | `{ "fen": "<fen>", "model": "beginner" \| "intermediate" \| "advanced" }` | Computes the bot's reply move and resulting legal moves                       |
 
 `game_over` is `"White" | "Black" | "Stalemate" | "InsufficientMaterial" | "FiftyMoveRule" | null`. Non-2xx `{ "error": "<message>" }` responses and network failures are surfaced in the UI, and in-flight requests are cancelled via `AbortController` when starting a new game or closing modals.
 
@@ -71,8 +74,10 @@ To point at a different local port or a deployed backend URL, copy `.env.example
 | `npm run dev`          | Start Vite dev server with `/api` proxy        |
 | `npm test`             | Run Vitest unit and API contract tests         |
 | `npm run lint`         | Run ESLint across the repository               |
+| `npm run format`       | Format repository files with Prettier          |
 | `npm run format:check` | Check Prettier formatting                      |
 | `npm run build`        | Type-check (`tsc -b`) and build for production |
+| `npm run preview`      | Preview the production build locally           |
 
 ## Tech Stack
 
